@@ -3,23 +3,96 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
-<title>ScrollStars – Mobile</title>
+<title>ScrollStars – Mobile Dynamic</title>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
-  body{margin:0;font-family:'Luckiest Guy',cursive;background:linear-gradient(#0b0f29,#1a237e);color:#fff;overflow-x:hidden;touch-action:none;}
+  body {
+    margin: 0;
+    font-family: 'Luckiest Guy', cursive;
+    background: linear-gradient(#0b0f29,#1a237e);
+    color: #fff;
+    overflow: hidden;
+    touch-action: none;
+  }
   h1,h2,h3{text-align:center;}
-  input,button{font-family:inherit;border:none;border-radius:12px;padding:10px 20px;font-size:1em;margin:10px;}
-  button{background:linear-gradient(45deg,#2979ff,#ff4081);color:#fff;cursor:pointer;box-shadow:0 0 15px rgba(255,255,255,.2);}
-  #startScreen,#resultScreen,#finalScreen{position:fixed;inset:0;background:rgba(10,10,30,.95);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;z-index:10;}
-  .char{width:100px;height:100px;margin:10px;cursor:pointer;background-image:url('sprite.png');background-size:300px 100px;border-radius:20px;box-shadow:0 0 20px rgba(255,255,255,.3);}
-  #penguin{background-position:0 0;}#footballer{background-position:-100px 0;}#shoe{background-position:-200px 0;}
-  #scroller{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);width:100px;height:100px;background-image:url('sprite.png');background-size:300px 100px;border-radius:20px;display:none;z-index:5;}
-  #status{position:fixed;top:15px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.5);padding:8px 20px;border-radius:10px;color:#ffeb3b;font-size:1.1em;}
-  #progressContainer{position:fixed;top:0;left:0;width:100%;height:8px;background:rgba(255,255,255,.2);z-index:8;}
-  #progressBar{height:100%;width:0;background:linear-gradient(90deg,#ffeb3b,#ff4081);transition:width .1s;}
-  .star{position:fixed;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle,#ffeb3b,transparent);pointer-events:none;animation:fadeOut .8s linear forwards;z-index:2;}
+  input,button{
+    font-family:inherit;
+    border:none;
+    border-radius:12px;
+    padding:10px 20px;
+    font-size:1em;
+    margin:10px;
+  }
+  button{
+    background:linear-gradient(45deg,#2979ff,#ff4081);
+    color:#fff;
+    cursor:pointer;
+    box-shadow:0 0 15px rgba(255,255,255,.2);
+  }
+  #startScreen,#resultScreen,#finalScreen{
+    position:fixed;inset:0;background:rgba(10,10,30,.95);
+    display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;z-index:10;
+  }
+  .char{
+    width:100px;height:100px;margin:10px;cursor:pointer;
+    background-image:url('sprite.png');
+    background-size:300px 100px;
+    border-radius:20px;box-shadow:0 0 20px rgba(255,255,255,.3);
+  }
+  #penguin{background-position:0 0;}
+  #footballer{background-position:-100px 0;}
+  #shoe{background-position:-200px 0;}
+
+  #scroller{
+    position:absolute;
+    left:50%;transform:translateX(-50%);
+    width:100px;height:100px;
+    background-image:url('sprite.png');
+    background-size:300px 100px;
+    border-radius:20px;
+    display:none;z-index:5;
+  }
+
+  #status{
+    position:fixed;top:15px;left:50%;transform:translateX(-50%);
+    background:rgba(0,0,0,.5);padding:8px 20px;
+    border-radius:10px;color:#ffeb3b;font-size:1.1em;
+  }
+
+  #progressContainer{
+    position:fixed;top:0;left:0;width:100%;height:8px;
+    background:rgba(255,255,255,.2);z-index:8;
+  }
+  #progressBar{
+    height:100%;width:0;
+    background:linear-gradient(90deg,#ffeb3b,#ff4081);
+    transition:width .1s;
+  }
+
+  .star{
+    position:fixed;width:6px;height:6px;border-radius:50%;
+    background:radial-gradient(circle,#ffeb3b,transparent);
+    pointer-events:none;animation:fadeOut .8s linear forwards;z-index:2;
+  }
   @keyframes fadeOut{0%{opacity:1;transform:scale(1);}100%{opacity:0;transform:scale(2);}}
-  #countdown{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:5em;color:#ffeb3b;text-shadow:0 0 40px #ffeb3b;background:rgba(10,10,30,.9);z-index:20;}
+  #countdown{
+    position:fixed;inset:0;display:none;
+    align-items:center;justify-content:center;
+    font-size:5em;color:#ffeb3b;text-shadow:0 0 40px #ffeb3b;
+    background:rgba(10,10,30,.9);z-index:20;
+  }
+
+  #highscores {
+    text-align:left;
+    margin-top:20px;
+    background:rgba(0,0,0,0.3);
+    padding:10px;
+    border-radius:10px;
+    max-width:280px;
+  }
+  #highscores h4 { margin: 0 0 10px 0; }
+  #highscores ul { list-style:none;padding:0;margin:0;font-size:0.9em; }
+  #highscores li { margin:4px 0; }
 </style>
 </head>
 <body>
@@ -51,12 +124,18 @@
 <div id="finalScreen" style="display:none;">
   <h2>🎉 Alle Level geschafft!</h2>
   <p id="totalTime"></p>
+
+  <div id="highscores">
+    <h4>📊 Deine bisherigen Bestzeiten</h4>
+    <ul id="scoreList"></ul>
+  </div>
+
   <button onclick="location.reload()">Nochmal spielen</button>
 </div>
 
 <script>
 let playerName="",selected="",level=1,scores=[];
-let startTime=null,finished=false,lastY=0,totalDistance=1000,currentDistance=0;
+let startTime=null,finished=false,totalDistance=1000,currentDistance=0;
 const scroller=document.getElementById("scroller");
 const progressBar=document.getElementById("progressBar");
 let touchStartY=0;
@@ -89,6 +168,7 @@ function startCountdown(){
 function startLevel(){
   finished=false;startTime=null;currentDistance=0;
   scroller.style.display="block";
+  scroller.style.top=window.innerHeight-160+"px";
   scroller.style.backgroundPosition=selected==="penguin"?"0 0":selected==="footballer"?"-100px 0":"-200px 0";
   document.getElementById("status").innerText=`Level ${level}`;
   progressBar.style.width="0%";
@@ -111,13 +191,18 @@ document.body.addEventListener("touchstart",(e)=>{
 document.body.addEventListener("touchmove",(e)=>{
   const y=e.touches[0].clientY;
   const dy=touchStartY-y;
-  if(dy>0 && !finished){ // nur nach oben wischen zählt
+  if(dy>0 && !finished){ // nur nach oben wischen
     if(!startTime) startTime=Date.now();
     currentDistance+=dy;
     touchStartY=y;
     const progress=Math.min(currentDistance/totalDistance*100,100);
     progressBar.style.width=progress+"%";
     document.getElementById("status").innerText=`Fortschritt: ${Math.round(progress)}%`;
+
+    // Figur bewegt sich dynamisch mit
+    const startY = window.innerHeight - 160;
+    scroller.style.top = (startY - progress * (window.innerHeight - 200) / 100) + "px";
+
     const r=scroller.getBoundingClientRect();
     const c={penguin:"#00e5ff",footballer:"#ffeb3b",shoe:"#ff80ab"};
     if(Math.random()<0.3) createStarTrail(r.left+r.width/2,r.top+r.height/2,c[selected]);
@@ -149,9 +234,21 @@ function showFinal(){
   document.getElementById("finalScreen").style.display="flex";
   const total=scores.reduce((a,b)=>a+b,0).toFixed(2);
   document.getElementById("totalTime").innerText=`Gesamtzeit: ${total}s`;
+
+  // Speichern
   const stored=JSON.parse(localStorage.getItem("scrollstarsScores")||"[]");
   stored.push({name:playerName,time:total,date:new Date().toLocaleDateString()});
   localStorage.setItem("scrollstarsScores",JSON.stringify(stored));
+
+  renderHighscores(stored);
+}
+
+function renderHighscores(list){
+  const ul=document.getElementById("scoreList");
+  ul.innerHTML="";
+  list.slice(-5).reverse().forEach((s,i)=>{
+    ul.innerHTML+=`<li>${s.date}: ${s.name} – ${s.time}s</li>`;
+  });
 }
 </script>
 </body>
