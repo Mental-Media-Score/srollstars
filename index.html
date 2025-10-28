@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScrollStars 4.0 – Comic Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap" rel="stylesheet">
+<style>
+  body {
+    margin: 0;
+    font-family: 'Luckiest Guy', cursive;
+    background: linear-gradient(#0b0f29,#1a237e);
+    color: #fff;
+    overflow-x: hidden;
+  }
+  h1,h2,h3{text-align:center;}
+  input,button{
+    font-family:inherit;
+    border:none;
+    border-radius:12px;
+    padding:10px 20px;
+    font-size:1em;
+    margin:10px;
+  }
+  button{
+    background:linear-gradient(45deg,#2979ff,#ff4081);
+    color:#fff;
+    cursor:pointer;
+    box-shadow:0 0 15px rgba(255,255,255,0.2);
+    transition:transform .2s;
+  }
+  button:hover{transform:scale(1.05);}
+  #startScreen,#resultScreen,#finalScreen{
+    position:fixed;inset:0;
+    background:rgba(10,10,30,0.95);
+    display:flex;flex-direction:column;
+    justify-content:center;align-items:center;
+    text-align:center;z-index:10;
+  }
+  .char{
+    width:120px;height:120px;
+    margin:10px;cursor:pointer;
+    background-image:url('sprite.png');
+    background-size:360px 120px; /* 3 Figuren nebeneinander */
+    border-radius:20px;
+    box-shadow:0 0 20px rgba(255,255,255,0.3);
+    transition:transform .2s,outline .2s;
+  }
+  .char:hover{transform:scale(1.1);}
+  #penguin{background-position:0 0;}
+  #footballer{background-position:-120px 0;}
+  #shoe{background-position:-240px 0;}
+
+  #scroller{
+    position:fixed;bottom:70px;left:50%;
+    transform:translateX(-50%);
+    width:120px;height:120px;
+    background-image:url('sprite.png');
+    background-size:360px 120px;
+    border-radius:20px;display:none;
+    z-index:5;
+  }
+
+  #status{
+    position:fixed;top:15px;left:50%;
+    transform:translateX(-50%);
+    background:rgba(0,0,0,0.5);
+    padding:8px 20px;border-radius:10px;
+    color:#ffeb3b;font-size:1.2em;text-align:center;
+    min-width:150px;
+  }
+
+  .star{
+    position:fixed;width:8px;height:8px;
+    border-radius:50%;
+    background:radial-gradient(circle,#ffeb3b,transparent);
+    pointer-events:none;
+    animation:fadeOut .8s linear forwards;
+    z-index:2;
+  }
+  @keyframes fadeOut{
+    0%{opacity:1;transform:scale(1);}
+    100%{opacity:0;transform:scale(2);}
+  }
+
+  #countdown{
+    position:fixed;inset:0;display:none;
+    align-items:center;justify-content:center;
+    font-size:6em;color:#ffeb3b;
+    text-shadow:0 0 40px #ffeb3b;
+    background:rgba(10,10,30,0.9);
+    z-index:20;animation:pulse 1s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%{transform:scale(1);}
+    50%{transform:scale(1.1);}
+    100%{transform:scale(1);}
+  }
+  ul{list-style:none;padding:0;} li{margin:4px 0;}
+</style>
+</head>
+<body>
+  <div id="status">Bereit?</div>
+  <div id="scroller"></div>
+  <div id="countdown"></div>
+  <audio id="beep" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+  <audio id="goSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+
+  <!-- Start -->
+  <div id="startScreen">
+    <h1>⭐ ScrollStars</h1>
+    <p>Wie heißt du?</p>
+    <input id="playerName" placeholder="Dein Name">
+    <h3>Wähle deinen Scroller:</h3>
+    <div style="display:flex;">
+      <div class="char" id="penguin" title="Pinguin"></div>
+      <div class="char" id="footballer" title="Fußballer"></div>
+      <div class="char" id="shoe" title="Turnschuh"></div>
+    </div>
+    <button id="startBtn">Start</button>
+  </div>
+
+  <!-- Ergebnis -->
+  <div id="resultScreen" style="display:none;">
+    <h2>🏁 Level geschafft!</h2>
+    <p id="levelTime"></p>
+    <button id="nextBtn">Nächstes Level</button>
+  </div>
+
+  <!-- Finale -->
+  <div id="finalScreen" style="display:none;">
+    <h2>🎉 Alle Level geschafft!</h2>
+    <p id="totalTime"></p>
+    <div id="shareLink"></div>
+    <h3>🏆 Tages-Highscore</h3>
+    <ul id="leaderboard"></ul>
+    <button onclick="location.reload()">Nochmal spielen</button>
+  </div>
+
+<script>
+let playerName="",selected="",level=1,scores=[];
+let startTime=null,finished=false,lastScrollY=0,lastTime=0;
+const scroller=document.getElementById("scroller");
+const levelHeights={1:8000,2:16000,3:22000};
+
+// Auswahl
+document.querySelectorAll(".char").forEach(c=>{
+  c.onclick=()=>{
+    selected=c.id;
+    document.querySelectorAll(".char").forEach(x=>x.style.outline="none");
+    c.style.outline="4px solid #fff";
+  };
+});
+
+document.getElementById("startBtn").onclick=()=>{
+  playerName=document.getElementById("playerName").value.trim();
+  if(!playerName){alert("Bitte Namen eingeben.");return;}
+  if(!selected){alert("Bitte Figur auswählen.");return;}
+  document.getElementById("startScreen").style.display="none";
+  startCountdown();
+};
+
+// Countdown
+function startCountdown(){
+  const cd=document.getElementById("countdown");
+  const beep=document.getElementById("beep");
+  const goSound=document.getElementById("goSound");
+  let count=3;
+  cd.style.display="flex"; cd.innerText=count;
+  const interval=setInterval(()=>{
+    if(count>1){count--;cd.innerText=count;beep.play();}
+    else{clearInterval(interval);
+      cd.innerText="GO!";goSound.play();
+      setTimeout(()=>{cd.style.display="none";startLevel();},800);
+    }
+  },1000);
+}
+
+// Levelstart
+function startLevel(){
+  finished=false;startTime=null;lastScrollY=0;lastTime=0;
+  document.body.style.height=levelHeights[level]+"px";
+  document.body.scrollTo(0,0);scroller.style.display="block";
+  scroller.style.backgroundPosition=
+    selected==="penguin"?"0 0":
+    selected==="footballer"?"-120px 0":"-240px 0";
+  document.getElementById("status").innerText=`Level ${level} bereit 🚀`;
+}
+
+// Sternenstaub
+function createStarTrail(x,y,color){
+  const star=document.createElement("div");
+  star.classList.add("star");
+  star.style.background=`radial-gradient(circle,${color},transparent)`;
+  star.style.left=x+(Math.random()*20-10)+"px";
+  star.style.top=y+(Math.random()*20-10)+"px";
+  document.body.appendChild(star);
+  setTimeout(()=>star.remove(),800);
+}
+
+// Scrolltracking
+window.addEventListener("scroll",()=>{
+  const now=Date.now();
+  const dy=window.scrollY-lastScrollY;
+  const dt=now-lastTime;
+  if(dt>0){
+    const speed=Math.abs(dy/(dt/1000));
+    if(startTime&&!finished)
+      document.getElementById("status").innerText=`Speed: ${Math.round(speed)} px/s`;
+
+    if(startTime&&!finished&&Math.random()<0.3){
+      const rect=scroller.getBoundingClientRect();
+      const colors={penguin:"#00e5ff",footballer:"#ffeb3b",shoe:"#ff80ab"};
+      createStarTrail(rect.left+rect.width/2,rect.top+rect.height/2,colors[selected]);
+    }
+  }
+  if(!startTime&&window.scrollY>0&&!finished){
+    startTime=now;
+    document.getElementById("status").innerText="🔥 Los geht’s!";
+  }
+  document.body.style.backgroundPosition=`center ${window.scrollY*0.3}px`;
+  lastScrollY=window.scrollY; lastTime=now;
+  if(!finished&&window.innerHeight+window.scrollY>=document.body.offsetHeight){
+    finished=true;
+    const seconds=((Date.now()-startTime)/1000).toFixed(2);
+    scores.push(parseFloat(seconds)); showResult(seconds);
+  }
+});
+
+function showResult(time){
+  scroller.style.display="none";
+  document.getElementById("resultScreen").style.display="flex";
+  document.getElementById("levelTime").innerText=`Level ${level} in ${time}s`;
+}
+document.getElementById("nextBtn").onclick=()=>{
+  document.getElementById("resultScreen").style.display="none";
+  scroller.style.display="block"; level++;
+  if(level>3){showFinal();return;} startCountdown();
+};
+
+// Finale
+function showFinal(){
+  document.getElementById("finalScreen").style.display="flex";
+  const total=scores.reduce((a,b)=>a+b,0).toFixed(2);
+  document.getElementById("totalTime").innerText=`Gesamtzeit: ${total}s`;
+  const link=`${window.location.origin}?challenge=${encodeURIComponent(playerName)}&score=${total}`;
+  document.getElementById("shareLink").innerHTML=
+    `<p>🔗 Teile deine Challenge:</p><input value="${link}" readonly onclick="this.select()">`;
+  saveHighscore(playerName,total); renderHighscores();
+}
+function saveHighscore(name,score){
+  let hs=JSON.parse(localStorage.getItem("scrollStarsHighscores")||"[]");
+  const today=new Date().toLocaleDateString();
+  hs.push({name,score,day:today});
+  hs.sort((a,b)=>a.score-b.score); hs=hs.slice(0,10);
+  localStorage.setItem("scrollStarsHighscores",JSON.stringify(hs));
+}
+function renderHighscores(){
+  let hs=JSON.parse(localStorage.getItem("scrollStarsHighscores")||"[]");
+  document.getElementById("leaderboard").innerHTML=
+    hs.map((h,i)=>`<li>${i+1}. ${h.name} – ${h.score}s (${h.day})</li>`).join("");
+}
+
+// Challenge-Link
+const params=new URLSearchParams(window.location.search);
+const challenger=params.get("challenge"),challengeScore=params.get("score");
+if(challenger&&challengeScore){
+  document.body.innerHTML=`
+    <h1>⭐ ScrollStars Challenge</h1>
+    <h2>${challenger} hat ${challengeScore}s geschafft!</h2>
+    <p>Kannst du schneller scrollen?</p>
+    <button onclick="location.href='${window.location.origin}'">Challenge annehmen</button>`;
+}
+</script>
+</body>
+</html>
